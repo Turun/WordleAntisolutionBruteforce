@@ -1,0 +1,22 @@
+For https://youtu.be/v68zYyaEmEA?t=609
+
+Contains t:      yes | doesn't matter | no
+
+Starts with s:
+yes              278 |  1199 |  921 
+doesn't matter  2366 | 10657 | 8291
+no              2088 |  9458 | 7370
+
+
+Probability going from ... to ... :
+(a) all -> starts with s:  1199/10657
+(b) all -> contains t:     2366/10657
+(c) all -> start with s and contains t: 278/10657
+
+For independent probabilities a * b = c
+in reality:
+a * b = 0.024978
+c     = 0.026086
+
+=> a and b are not independent events
+
