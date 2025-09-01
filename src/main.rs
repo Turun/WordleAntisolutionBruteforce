@@ -1,63 +1,41 @@
  use std::fs::read_to_string;
 
- fn read_words() -> (Vec<String>, Vec<String>) {
-     let mut allowed = read_to_string("./words_allowed")
-         .unwrap()
-         .lines()
-         .collect::<Vec<&str>>()
-         .iter()
-         .map(|&s| String::from(s))
-         .collect::<Vec<_>>();
-     let mut solutions = read_to_string("./words_allowed")
-         .unwrap()
-         .lines()
-         .collect::<Vec<&str>>()
-         .iter()
-         .map(|&s| String::from(s))
-         .collect::<Vec<_>>();
-     allowed.sort_unstable();
-     solutions.sort_unstable();
-     return (allowed, solutions);
- }
+fn read_words() -> (Vec<String>, Vec<String>) {
+    let mut allowed = read_to_string("./words_allowed")
+        .unwrap()
+        .lines()
+        .collect::<Vec<&str>>()
+        .iter()
+        .map(|&s| String::from(s))
+        .collect::<Vec<_>>();
+    let mut solutions = read_to_string("./words_allowed")
+        .unwrap()
+        .lines()
+        .collect::<Vec<&str>>()
+        .iter()
+        .map(|&s| String::from(s))
+        .collect::<Vec<_>>();
+    allowed.sort_unstable();
+    solutions.sort_unstable();
+    return (allowed, solutions);
+}
 
- fn intify_word(word: &str) -> u32 {
-     let mut re = 0;
-     for char in word.as_bytes() {
-         let shift = char - 96; // small a is 1, z is 26
-         re |= 1 << shift;
-     }
-     return re;
- }
-
- #[inline(always)]
- fn violates_rules(mask: &mut u32, guess: u32, solution: u32) -> bool {
-     if guess & *mask > 0 {
-         return true; // guess and previous guesses have a common letter
-     }
-     *mask |= guess;
-     if solution & *mask > 0 {
-         return true; // guess and solution have a common letter
-     }
-     return false;
- }
-
-fn one_more_loop(solution: u32, previous_guesses: u32, remaining_loop_count: u32, remaining_useful_words: Vec<u32>) {
-    if remaining_loop_count == -1 {
-        return;
+fn intify_word(word: &str) -> u32 {
+    let mut re = 0;
+    for char in word.as_bytes() {
+        let shift = char - 96; // small a is 1, z is 26
+        re |= 1 << shift;
     }
-    if remaining_loop_count == 0 {
-        println!("found solution: // TODO: what?");
-        return;
-    }
+    return re;
+}
 
-    for guess in remaining_useful_words {
-        if guess & previous_guesses != 0 {
-            continue;
-        }
-
-        one_more_loop(solution, previous_guesses | guess, remaining_loop_count - 1, remaining_useful_words.iter().filter(|g| g & guess != 0).collect());
+#[inline(always)]
+fn violates_rules(mask: &mut u32, guess: u32, solution: u32) -> bool {
+    if guess & *mask > 0 {
+        return true; // guess and previous guesses have a common letter
     }
-    
+    *mask |= guess;
+    return false;
 }
 
  fn main() {
@@ -82,9 +60,10 @@ fn one_more_loop(solution: u32, previous_guesses: u32, remaining_loop_count: u32
          .take(1)
      {
          println!("{i:05} solving {s_solution}");
+         let i1_ints_allowed = ints_allowed.iter().filter(|a| a & i_solution == 0).collect();
 
          for (i1, (i1_allowed, s1_allowed)) in
-             ints_allowed.iter().zip(strs_allowed.iter()).enumerate()
+             i1_ints_allowed.iter().zip(strs_allowed.iter()).enumerate()
          {
              let mut i1_mask = 0;
              if violates_rules(&mut i1_mask, *i1_allowed, *i_solution) {
@@ -95,7 +74,8 @@ fn one_more_loop(solution: u32, previous_guesses: u32, remaining_loop_count: u32
                  ints_allowed.len()
              );
 
-             for (i2, (i2_allowed, s2_allowed)) in ints_allowed
+             let i2_ints_allowed = i1_ints_allowed.iter().filter(|a| a & i1_allowed == 0).collect();
+             for (i2, (i2_allowed, s2_allowed)) in i2_ints_allowed
                  .iter()
                  .zip(strs_allowed.iter())
                  .enumerate()
@@ -119,44 +99,43 @@ fn one_more_loop(solution: u32, previous_guesses: u32, remaining_loop_count: u32
                          .iter()
                          .zip(strs_allowed.iter())
                          .enumerate()
-                         .skip(i3)
-                     {
-                         let mut i4_mask = i3_mask.clone();
-                         if violates_rules(&mut i4_mask, *i4_allowed, *i_solution) {
-                             continue;
-                         }
-                         for (i5, (i5_allowed, s5_allowed)) in ints_allowed
-                             .iter()
-                             .zip(strs_allowed.iter())
-                             .enumerate()
-                             .skip(i4)
-                         {
-                             let mut i5_mask = i4_mask.clone();
-                             if violates_rules(&mut i5_mask, *i5_allowed, *i_solution) {
-                                 continue;
-                             }
-                             for (i6, (i6_allowed, s6_allowed)) in ints_allowed
-                                 .iter()
-                                 .zip(strs_allowed.iter())
-                                 .enumerate()
-                                 .skip(i5)
-                             {
-                                 let mut i6_mask = i5_mask.clone();
-                                 if violates_rules(&mut i6_mask, *i6_allowed, *i_solution) {
-                                     continue;
-                                 }
-
-                                 println!(
-                                     "found solution for {s_solution} with the words {s1_allowed}, {s2_allowed}, {s3_allowed}, {s4_allowed}, {s5_allowed}, {s6_allowed}"
-                                 )
-                             }
-                         }
-                     }
-                 }
-             }
-         }
-     }
- }
+                        .skip(i3)
+                    {
+                        let mut i4_mask = i3_mask.clone();
+                        if violates_rules(&mut i4_mask, *i4_allowed, *i_solution) {
+                            continue;
+                        }
+                        for (i5, (i5_allowed, s5_allowed)) in ints_allowed
+                            .iter()
+                            .zip(strs_allowed.iter())
+                            .enumerate()
+                            .skip(i4)
+                        {
+                            let mut i5_mask = i4_mask.clone();
+                            if violates_rules(&mut i5_mask, *i5_allowed, *i_solution) {
+                                continue;
+                            }
+                            for (i6, (i6_allowed, s6_allowed)) in ints_allowed
+                                .iter()
+                                .zip(strs_allowed.iter())
+                                .enumerate()
+                                .skip(i5)
+                            {
+                                let mut i6_mask = i5_mask.clone();
+                                if violates_rules(&mut i6_mask, *i6_allowed, *i_solution) {
+                                    continue;
+                                }
+                                println!(
+                                    "found solution for {s_solution} with the words {s1_allowed}, {s2_allowed}, {s3_allowed}, {s4_allowed}, {s5_allowed}, {s6_allowed}"
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 
 //
