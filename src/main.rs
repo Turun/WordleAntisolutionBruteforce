@@ -1,4 +1,4 @@
- use std::fs::read_to_string;
+use std::fs::read_to_string;
 
 fn read_words() -> (Vec<String>, Vec<String>) {
     let mut allowed = read_to_string("./words_allowed")
@@ -38,91 +38,96 @@ fn violates_rules(mask: &mut u32, guess: u32, solution: u32) -> bool {
     return false;
 }
 
- fn main() {
-     // load words
-     let (strs_allowed, strs_solutions) = read_words();
-     // intify words
-     let ints_allowed = strs_allowed
-         .iter()
-         .map(|s| intify_word(s))
-         .collect::<Vec<_>>();
-     let ints_solutions = strs_solutions
-         .iter()
-         .map(|s| intify_word(s))
-         .collect::<Vec<_>>();
-     // loops upon loops
+fn main() {
+    // load words
+    let (strs_allowed, strs_solutions) = read_words();
+    // intify words
+    let ints_allowed = strs_allowed
+        .iter()
+        .map(|s| intify_word(s))
+        .collect::<Vec<_>>();
+    let ints_solutions = strs_solutions
+        .iter()
+        .map(|s| intify_word(s))
+        .collect::<Vec<_>>();
+    // loops upon loops
 
-     for (i, (i_solution, s_solution)) in ints_solutions
-         .iter()
-         .zip(strs_solutions.iter())
-         .enumerate()
-         .skip_while(|(_, (_, s))| &**s != "vivid")
-         .take(1)
-     {
-         println!("{i:05} solving {s_solution}");
-         let i1_ints_allowed = ints_allowed.iter().filter(|a| a & i_solution == 0).collect();
+    for (i, (i_solution, s_solution)) in ints_solutions
+        .iter()
+        .zip(strs_solutions.iter())
+        .enumerate()
+        .skip_while(|(_, (_, s))| &**s != "vivid")
+        .take(1)
+    {
+        println!("{i:05} solving {s_solution}");
+        // TODO: Also need to filter the strings list the same way
+        let i1_ints_allowed = ints_allowed
+            .iter()
+            .filter(|a| *a & i_solution == 0)
+            .collect::<Vec<_>>();
 
-         for (i1, (i1_allowed, s1_allowed)) in
-             i1_ints_allowed.iter().zip(strs_allowed.iter()).enumerate()
-         {
-             let mut i1_mask = 0;
-             if violates_rules(&mut i1_mask, *i1_allowed, *i_solution) {
-                 continue;
-             }
-             eprintln!(
-                 "first guess: {s1_allowed}, which is guess {i1} of {}",
-                 ints_allowed.len()
-             );
+        for (i1, (i1_allowed, s1_allowed)) in
+            i1_ints_allowed.iter().zip(strs_allowed.iter()).enumerate()
+        {
+            let i1_mask = i1_allowed.clone();
+            eprintln!(
+                "first guess: {s1_allowed}, which is guess {i1} of {}",
+                i1_ints_allowed.len()
+            );
 
-             let i2_ints_allowed = i1_ints_allowed.iter().filter(|a| a & i1_allowed == 0).collect();
-             for (i2, (i2_allowed, s2_allowed)) in i2_ints_allowed
-                 .iter()
-                 .zip(strs_allowed.iter())
-                 .enumerate()
-                 .skip(i1)
-             {
-                 let mut i2_mask = i1_mask.clone();
-                 if violates_rules(&mut i2_mask, *i2_allowed, *i_solution) {
-                     continue;
-                 }
-                 for (i3, (i3_allowed, s3_allowed)) in ints_allowed
-                     .iter()
-                     .zip(strs_allowed.iter())
-                     .enumerate()
-                     .skip(i2)
-                 {
-                     let mut i3_mask = i2_mask.clone();
-                     if violates_rules(&mut i3_mask, *i3_allowed, *i_solution) {
-                         continue;
-                     }
-                     for (i4, (i4_allowed, s4_allowed)) in ints_allowed
-                         .iter()
-                         .zip(strs_allowed.iter())
-                         .enumerate()
+            // let i2_ints_allowed = i1_ints_allowed.iter().filter(|a| a & i1_allowed == 0).collect();
+            for (i2, (i2_allowed, s2_allowed)) in i1_ints_allowed
+                .iter()
+                .zip(strs_allowed.iter())
+                .enumerate()
+                .skip(i1)
+            {
+                let mut i2_mask = i1_mask.clone();
+                if i2_mask & *i2_allowed != 0 {
+                    continue;
+                }
+                i2_mask |= **i2_allowed;
+
+                for (i3, (i3_allowed, s3_allowed)) in i1_ints_allowed
+                    .iter()
+                    .zip(strs_allowed.iter())
+                    .enumerate()
+                    .skip(i2)
+                {
+                    let mut i3_mask = i2_mask.clone();
+                    if i3_mask & *i3_allowed != 0 {
+                        continue;
+                    }
+                    i3_mask |= **i3_allowed;
+                    for (i4, (i4_allowed, s4_allowed)) in i1_ints_allowed
+                        .iter()
+                        .zip(strs_allowed.iter())
+                        .enumerate()
                         .skip(i3)
                     {
                         let mut i4_mask = i3_mask.clone();
-                        if violates_rules(&mut i4_mask, *i4_allowed, *i_solution) {
+                        if i4_mask & *i4_allowed != 0 {
                             continue;
                         }
-                        for (i5, (i5_allowed, s5_allowed)) in ints_allowed
+                        i4_mask |= **i4_allowed;
+                        for (i5, (i5_allowed, s5_allowed)) in i1_ints_allowed
                             .iter()
                             .zip(strs_allowed.iter())
                             .enumerate()
                             .skip(i4)
                         {
                             let mut i5_mask = i4_mask.clone();
-                            if violates_rules(&mut i5_mask, *i5_allowed, *i_solution) {
+                            if i5_mask & *i5_allowed != 0 {
                                 continue;
                             }
-                            for (i6, (i6_allowed, s6_allowed)) in ints_allowed
+                            i5_mask |= **i5_allowed;
+                            for (_i6, (i6_allowed, s6_allowed)) in i1_ints_allowed
                                 .iter()
                                 .zip(strs_allowed.iter())
                                 .enumerate()
                                 .skip(i5)
                             {
-                                let mut i6_mask = i5_mask.clone();
-                                if violates_rules(&mut i6_mask, *i6_allowed, *i_solution) {
+                                if i5_mask & *i6_allowed != 0 {
                                     continue;
                                 }
                                 println!(
@@ -137,9 +142,8 @@ fn violates_rules(mask: &mut u32, guess: u32, solution: u32) -> bool {
     }
 }
 
-
 //
-/// // use ocl::{Buffer, ProQue};
+// use ocl::{Buffer, ProQue};
 // use std::fs::read_to_string;
 
 // fn read_words() -> (Vec<String>, Vec<String>) {
